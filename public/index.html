@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>字幕校订桌</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<header>
+  <div class="eyebrow">配音棚 · 外语教师演示</div>
+  <h1 id="courseName">合成课程 · 八声道五百一十二句</h1>
+  <p class="sub" id="courseNote">按声道核对同一时刻响起的句子，理清零长口型提示，再把整节演示排进预约簿。时间以整数毫秒计。</p>
+  <noscript><p class="muted">本页需要启用脚本才能显示时间关系。</p></noscript>
+</header>
+<nav class="tabs" id="tabs" aria-label="校订桌视图"></nav>
+<main id="view" aria-live="polite"><p class="muted">正在准备校订桌…</p></main>
+<footer id="foot"></footer>
+<div id="toast" hidden></div>
+
+<!-- Tiny boot: the course name is already in the static HTML above, so the
+     first paint needs no external script at all. This inline script only paints
+     the channel buttons from the small manifest, then lazy-loads the desk
+     module on first interaction. The desk chunk (~29 KB) is cached immutably,
+     so a revisit transfers no code again. -->
+<script>
+(function () {
+  var bootScript = document.currentScript;
+  window.__DESK_BOOT_BYTES__ = bootScript ? bootScript.textContent.length : 0;
+
+  var appUrl = './app.js';
+  var manifest = null;
+  var started = false;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function paintTabs() {
+    var tabs = document.getElementById('tabs');
+    var defs = [
+      ['desk', '校订桌'],
+      ['relations', '全部关系'],
+      ['bookings', '预约簿']
+    ];
+    tabs.textContent = '';
+    defs.forEach(function (d, i) {
+      var b = el('button', '', d[1]);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+      b.setAttribute('data-boot-tab', d[0]);
+      tabs.appendChild(b);
+    });
+  }
+
+  function paintChannels() {
+    if (!manifest) return;
+    var view = document.getElementById('view');
+    var panel = el('section', 'panel');
+    var row = el('div', 'row');
+    row.appendChild(el('strong', '', '选择声道'));
+    row.appendChild(el('span', 'muted', '点选某声道，查看同声道的时间关系'));
+    panel.appendChild(row);
+
+    var chips = el('div', 'chips');
+    manifest.channels.forEach(function (ch) {
+      var c = el('button', 'chip');
+      c.type = 'button';
+      c.setAttribute('data-channel', ch.id);
+      c.appendChild(el('span', '', ch.name));
+      c.appendChild(el('small', '', ch.lang + ' · ' + ch.count + ' 句'));
+      chips.appendChild(c);
+    });
+    panel.appendChild(chips);
+    view.replaceChildren(panel);
+
+    if (manifest.course && manifest.course.name) {
+      document.getElementById('courseName').textContent = manifest.course.name;
+    }
+    if (manifest.course && manifest.course.note) {
+      document.getElementById('courseNote').textContent = manifest.course.note;
+    }
+    document.getElementById('foot').textContent =
+      manifest.course.name + ' · ' + manifest.course.term + ' · ' +
+      manifest.channels.length + ' 条声道 · ' +
+      manifest.channels.reduce(function (n, c) { return n + c.count; }, 0) + ' 句';
+  }
+
+  function start(selection, view) {
+    if (started) return;
+    started = true;
+    window.__PENDING_CHANNEL__ = selection || null;
+    window.__PENDING_VIEW__ = view || null;
+    import(appUrl).catch(function (err) {
+      var viewEl = document.getElementById('view');
+      viewEl.textContent = '校订桌加载失败：' + (err && err.message ? err.message : err);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest && e.target.closest('[data-channel]');
+    if (chip) { start(chip.getAttribute('data-channel'), 'desk'); return; }
+    var tab = e.target.closest && e.target.closest('[data-boot-tab]');
+    if (tab) { start(null, tab.getAttribute('data-boot-tab')); }
+  });
+
+  paintTabs();
+
+  fetch('./data/manifest.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (m) {
+      manifest = m;
+      window.__MANIFEST__ = m;
+      paintChannels();
+      window.__BOOT_PAINTED__ = true;
+    })
+    .catch(function () {
+      /* keep static course name; the desk module will surface real errors */
+      window.__BOOT_PAINTED__ = true;
+    });
+})();
+</script>
+</body>
+</html>

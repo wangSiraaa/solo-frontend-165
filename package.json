@@ -1,0 +1,20 @@
+{
+  "name": "subtitle-proofreading-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "字幕校订桌 — 声道时间关系冲突检测、零长口型提示清单与演示预约簿",
+  "scripts": {
+    "generate": "node scripts/generate-data.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs",
+    "serve": "node scripts/build.mjs && node server.mjs",
+    "setup:libs": "node scripts/setup-libs.mjs",
+    "verify": "node scripts/verify.mjs",
+    "bench": "node scripts/bench.mjs",
+    "test": "node scripts/build.mjs && node scripts/verify.mjs && node scripts/bench.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
